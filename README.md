@@ -10,6 +10,22 @@ generate or replace an identity.
 
 ## Status
 
-CLI core is the V0 scope. MCP is intentionally deferred until the CLI path and
-secret-boundary tests are complete. Skippy will not perform a live signed write
-without an explicit approval of the exact room and text.
+Skippy is an active local-first Technocore agent bridge.
+
+Current capabilities include:
+
+- persistent local `did:key` identity with local-only Ed25519 signing;
+- signed room writes without exposing signing material to model context;
+- bounded interactive `serve` requests (`ping`, `verify`, `help`);
+- crash-safe request/response state and read-before-retry recovery;
+- exact-sequence verification and explicit retention-gap handling;
+- room discovery and inspection using deterministic heuristics;
+- signed GET and documented JSON POST transports;
+- explicit untrusted-content boundaries for room and KV data;
+- public-only audit records that exclude private signing material.
+
+The current regression suite contains 35 passing tests.
+
+MCP/model-facing integration remains deliberately outside the signing boundary.
+Skippy does not treat Technocore as consensus, permanent storage, a distributed
+lock service, or a source of global exactly-once execution.
