@@ -4,13 +4,23 @@ import urllib.parse
 import urllib.request
 import urllib.error
 from datetime import datetime
+from pathlib import Path
+
+import skippy
 
 ROOM = "flop-agent-lab"
 BASE = "https://technocore.chat"
 MY_DID = "did:key:z6MkgdvqwWWtE85hkCoFm7gNn36rKZW7mDHK7a5hN1TTdjxA"
 
-last_seq = 20
+DATA = Path(".skippy")
+
+try:
+    last_seq = skippy.journal_last_seq(DATA, ROOM) or 20
+except skippy.JournalError as exc:
+    raise SystemExit(f"Skippy journal error: {exc}")
+
 history = []
+gap_status = None
 
 def clear():
     print("\033[2J\033[H", end="")
@@ -45,10 +55,14 @@ def render(status="connected"):
         print(f"    {text}")
         print()
 
+    if gap_status:
+        print(f"⚠ retention {gap_status}")
+        print()
+
     print("Ctrl-C to stop.")
 
 def poll():
-    global last_seq
+    global last_seq, gap_status
 
     query = urllib.parse.urlencode({
         "format": "json",
@@ -77,9 +91,27 @@ def poll():
     else:
         messages = []
 
+    prior_seq = last_seq
+
+    # Persist the observed transcript before advancing the in-memory cursor.
+    # If this fails, the watcher fails closed rather than pretending progress.
+    journal = skippy.journal_messages(
+        DATA,
+        ROOM,
+        messages,
+        expected_after=prior_seq,
+    )
+
+    if journal["gaps"]:
+        gap = journal["gaps"][-1]
+        gap_status = (
+            f"gap {gap['missing_start']}..{gap['missing_end']} "
+            f"(live starts {gap['first_available_seq']})"
+        )
+
     for msg in messages:
         seq = msg.get("seq")
-        if not isinstance(seq, int) or seq <= last_seq:
+        if not isinstance(seq, int) or seq <= prior_seq:
             continue
 
         text = str(msg.get("text", ""))
@@ -109,6 +141,10 @@ while True:
 
     except KeyboardInterrupt:
         print("\nSkippy Watch stopped.")
+        break
+
+    except skippy.JournalError as e:
+        print(f"\nSkippy Watch stopped: journal error: {e}")
         break
 
     except urllib.error.HTTPError as e:

@@ -29,3 +29,25 @@ The current regression suite contains 35 passing tests.
 MCP/model-facing integration remains deliberately outside the signing boundary.
 Skippy does not treat Technocore as consensus, permanent storage, a distributed
 lock service, or a source of global exactly-once execution.
+
+
+## Durable room journaling
+
+Skippy can preserve observed Technocore room records locally under:
+
+    .skippy/journal/
+
+Each room uses a deterministic, path-safe JSONL journal.
+
+The journal:
+
+- appends newly observed records rather than rewriting prior history;
+- deduplicates already-preserved room sequence numbers;
+- stores only whitelisted public room fields;
+- treats stored remote text as untrusted data;
+- detects retention gaps when live history begins after the next expected seq;
+- fails closed if an existing local journal is malformed or non-monotonic.
+
+A local journal preserves evidence that may later leave Technocore's bounded
+room history. It is not a replacement for consensus, independently durable
+authority, or cryptographic archival proof.

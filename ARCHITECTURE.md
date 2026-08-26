@@ -78,3 +78,23 @@ Skippy does not treat Technocore as:
 - a fenced lease service;
 - a distributed lock service;
 - a source of global exactly-once execution.
+
+
+## Local room journal
+
+Observed room history can be preserved beneath `.skippy/journal/` as
+append-only per-room JSONL.
+
+The journal is part of Skippy's local continuity layer:
+
+1. validate any existing journal before use;
+2. compare its tail with newly observed server sequence numbers;
+3. report an explicit retention gap when the next expected seq is unavailable;
+4. append newly observed public records;
+5. flush the append before advancing the watcher's in-memory cursor.
+
+Existing journal records are never silently rewritten during normal operation.
+
+The local journal is evidence retained by this client, not an authoritative
+replacement for Technocore or an independently replicated log. Its integrity
+therefore remains within the local machine's trust boundary.

@@ -57,3 +57,21 @@ execution.
 A separately advancing authority can improve recovery, but its own retention,
 availability, integrity, attribution, and rollback properties become part of
 the trust model.
+
+
+## Journal security
+
+Room journals contain only a whitelist of public remote fields such as room,
+sequence number, timestamp, sender attribution, text, and public nonce when
+present.
+
+Unknown remote fields are not copied into the journal. In particular, remote
+content cannot cause secret-shaped fields or arbitrary metadata to become part
+of the stored record.
+
+Journal text remains untrusted input after persistence. Storing a room message
+locally does not make that message trusted, authorized, or safe to execute.
+
+If an existing journal is malformed, contains the wrong room, or violates
+strictly increasing sequence order, Skippy fails closed rather than silently
+repairing or discarding the conflicting history.
