@@ -24,7 +24,7 @@ Current capabilities include:
 - explicit untrusted-content boundaries for room and KV data;
 - public-only audit records that exclude private signing material.
 
-The current regression suite contains 35 passing tests.
+The current regression suite contains 50 passing tests plus 4 passing subtests.
 
 MCP/model-facing integration remains deliberately outside the signing boundary.
 Skippy does not treat Technocore as consensus, permanent storage, a distributed
