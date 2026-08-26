@@ -1,0 +1,25 @@
+.env
+*.log
+data/
+__pycache__/
+.pytest_cache/
+*.pyc
+.venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Skippy local runtime state
+.skippy/
+
+# Python/runtime noise
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+*.log
+
+# macOS
+.DS_Store

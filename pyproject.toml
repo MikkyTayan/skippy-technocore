@@ -1,0 +1,13 @@
+[project]
+name = "skippy-technocore"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = ["cryptography>=42,<47"]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+]
