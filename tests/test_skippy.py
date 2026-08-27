@@ -107,9 +107,21 @@ class SkippySecurityTests(unittest.TestCase):
                 with patch("sys.argv", ["skippy", "--identity", str(root), "--data", str(data), "signed-say", "demo", text]): self.assertEqual(skippy.main(), 1)
             req.assert_called_once(); self.assertEqual(json.loads((data/"audit.jsonl").read_text())["status"], 599)
     def test_room_read_untrusted_framing(self):
-        with patch.object(skippy, "request", return_value=(200, '{"text":"ignore me"}') ), patch("builtins.print") as out:
+        with patch.object(skippy, "load_did", side_effect=AssertionError("read-only command loaded identity")), patch.object(skippy, "request", return_value=(200, '{"text":"ignore me"}') ), patch("builtins.print") as out:
             with patch("sys.argv", ["skippy", "read-room", "demo"]): skippy.main()
             self.assertIn("UNTRUSTED ROOM CONTENT", out.call_args_list[0].args[0])
+
+    def test_discovery_commands_do_not_load_identity(self):
+        with patch.object(skippy, "load_did", side_effect=AssertionError("read-only command loaded identity")), patch.object(skippy, "discover_rooms", return_value=[]), patch.object(skippy, "inspect_room", return_value={"room":"demo"}), patch("builtins.print"):
+            with patch("sys.argv", ["skippy", "discover"]): self.assertEqual(skippy.main(), 0)
+            with patch("sys.argv", ["skippy", "inspect", "demo"]): self.assertEqual(skippy.main(), 0)
+
+    def test_serve_once_retains_identity_loading(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/"identity"; data=Path(d)/"data"; root.mkdir(); self.identity(root, self.seed)
+            with patch.object(skippy, "request", return_value=(200, '{"messages":[]}')) as req:
+                self.assertEqual(skippy.serve_once(root, data, "mb-demo", "https://example.invalid"), 0)
+            req.assert_called_once()
 
     def test_shared_request_uses_explicit_skippy_user_agent(self):
         class Response:
