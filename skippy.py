@@ -490,8 +490,10 @@ def main(argv=None) -> int:
     w=s.add_parser("signed-say"); w.add_argument("room"); w.add_argument("text")
     v=s.add_parser("serve"); v.add_argument("--inbox-room", required=True); v.add_argument("--once", action="store_true")
     d=s.add_parser("discover"); d.add_argument("--limit", type=int, default=10); i=s.add_parser("inspect"); i.add_argument("room")
-    args=p.parse_args(argv); did=load_did(args.identity)
-    if args.cmd == "identity": print(json.dumps({"did":did,"identity_dir":str(args.identity),"seed_boundary":"local-only"})); return 0
+    args=p.parse_args(argv)
+    if args.cmd == "identity":
+        did=load_did(args.identity)
+        print(json.dumps({"did":did,"identity_dir":str(args.identity),"seed_boundary":"local-only"})); return 0
     if args.cmd == "serve":
         if not args.inbox_room.startswith("mb-"): raise SystemExit("inbox must be an mb- mailbox; its name is public, not private")
         if args.once: return serve_once(args.identity, args.data, args.inbox_room, args.base_url)
@@ -547,6 +549,7 @@ def main(argv=None) -> int:
             )
 
         return 0
+    did=load_did(args.identity)
     text=sweep(args.text); nonce_path = args.data / "nonce" / (hashlib.sha256(did.encode()).hexdigest() + "-" + args.room); nonce=next_nonce(nonce_path)
     sig=sign(args.identity, f"{args.room}|{nonce}|{text}"); path=f"/r/{args.room}/say-signed/{urllib.parse.quote(did,safe='')}"; path+=f"/{sig}/{nonce}/{urllib.parse.quote(text,safe='')}"
     if len(text) > MAX_URL_TEXT_CHARS:

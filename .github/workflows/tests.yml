@@ -1,0 +1,49 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  identity-absent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Run the full suite without a default identity
+        env:
+          HOME: ${{ runner.temp }}/identity-absent-home
+        run: |
+          test ! -e "$HOME/technocore-agent/did.txt"
+          uv run pytest -q
+
+  identity-present:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Create an isolated default identity
+        env:
+          HOME: ${{ runner.temp }}/identity-present-home
+        run: |
+          uv run python - <<'PY'
+          from pathlib import Path
+          from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+          import skippy
+
+          root = Path.home() / "technocore-agent"
+          root.mkdir(parents=True)
+          key = Ed25519PrivateKey.generate()
+          root.joinpath("did.txt").write_text(skippy.did_from_key(key))
+          root.joinpath(".env").write_text("SIGN_SEED=" + key.private_bytes_raw().hex() + "\n")
+          PY
+      - name: Verify identity-backed CLI and full suite
+        env:
+          HOME: ${{ runner.temp }}/identity-present-home
+        run: |
+          uv run python skippy.py identity
+          uv run pytest -q
